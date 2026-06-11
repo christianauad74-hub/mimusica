@@ -1,21 +1,22 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
+    <meta charset="UTF-8">
+    <title>App de Práctica Musical</title>
     <style>
-        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
-        #canvas { width: 90vw; height: 300px; border-bottom: 2px solid #FFD700; }
-        .controls { padding: 20px; }
-        button { font-size: 20px; padding: 15px 30px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; }
+        body { margin: 0; background: #000; color: #fff; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; }
+        .controls { padding: 20px; text-align: center; width: 100%; background: #111; }
+        button { font-size: 18px; padding: 12px 25px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; margin: 5px; }
+        canvas { background: #000; border: 1px solid #333; margin-top: 10px; cursor: crosshair; }
     </style>
 </head>
 <body>
     <div class="controls">
-        <input type="text" id="url" placeholder="Link de Google Doc" style="width: 250px; padding: 10px;">
-        <button onclick="cargar()">CARGAR</button>
+        <input type="text" id="url" placeholder="Link de Google Doc" style="width: 300px; padding: 10px;">
+        <button onclick="cargar()">CARGAR TEMA</button>
         <button onclick="iniciar()" style="background: #0f0;">PLAY SINCRONIZADO</button>
     </div>
-    <div id="videoContainer" style="display:none;"></div>
-    <canvas id="canvas" width="800" height="300"></canvas>
+    <canvas id="canvas" width="800" height="400"></canvas>
 
     <script>
         const canvas = document.getElementById('canvas');
@@ -27,29 +28,35 @@
             const res = await fetch(url);
             const text = await res.text();
             lineas = text.split('\n').filter(l => l.trim() !== "");
+            actual = 0;
             dibujar();
         }
 
         function dibujar() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#fff';
-            ctx.font = 'bold 40px monospace';
+            // Fuente monoespaciada para que las tablaturas no se desalineen
+            ctx.font = '16px monospace'; 
+            
+            // Dibujar las dos líneas principales
             ctx.fillText(lineas[actual] || "", 50, 100);
-            ctx.font = '30px monospace';
-            ctx.fillText(lineas[actual+1] || "", 50, 200);
+            ctx.fillText(lineas[actual+1] || "", 50, 150);
             
             // Pelotita de ritmo
             ctx.fillStyle = '#FFD700';
             ctx.beginPath();
-            ctx.arc(50 + posPelota, 120, 10, 0, Math.PI*2);
+            ctx.arc(50 + posPelota, 90, 8, 0, Math.PI*2);
             ctx.fill();
         }
 
         function iniciar() {
-            // Lógica de sincronización: aquí se dispararían los iframes
+            // Ajustá el '50' para cambiar la velocidad de la pelotita (menor número = más lento)
             setInterval(() => {
-                posPelota += 5; 
-                if(posPelota > 700) { posPelota = 0; actual++; }
+                posPelota += 10; 
+                if(posPelota > 700) { 
+                    posPelota = 0; 
+                    actual = (actual + 1) % lineas.length; 
+                }
                 dibujar();
             }, 100);
         }
