@@ -1,78 +1,21 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>App Karaoke Pro</title>
-    <style>
-        body { margin: 0; background: #000; color: #fff; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; }
-        .controls { padding: 15px; text-align: center; width: 100%; background: #111; }
-        input { padding: 8px; width: 250px; }
-        button { font-size: 16px; padding: 10px 20px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; }
-        #player { display: none; }
-        canvas { background: #000; margin-top: 20px; border: 1px solid #222; }
-    </style>
-</head>
-<body>
-    <div class="controls">
-        <input type="text" id="url" placeholder="Link export?format=txt">
-        <input type="text" id="yt" placeholder="ID del video (ej: ofkeHUV5NSo)">
-        <button onclick="cargar()">CARGAR</button>
-        <button onclick="iniciar()" style="background: #0f0;">PLAY</button>
-    </div>
-    <div id="player"></div>
-    <canvas id="canvas" width="800" height="400"></canvas>
-
-    <script src="https://www.youtube.com/iframe_api"></script>
-    <script>
-        let player, lineas = [], actual = 0, posPelota = 0, intervalo = null;
-
-        function onYouTubeIframeAPIReady() {
-            player = new YT.Player('player', { height: '0', width: '0', videoId: '' });
-        }
-
-        async function cargar() {
-            const res = await fetch(document.getElementById('url').value);
-            const text = await res.text();
-            
-            // Filtro estricto: quita datos técnicos, enlaces y líneas vacías
-            const prohibidas = ["http", "bpm", "tono", "afinación", "[datos", "[intro"];
-            lineas = text.split('\n').filter(l => {
-                const t = l.trim().toLowerCase();
-                return t !== "" && !prohibidas.some(p => t.includes(p));
-            });
-            actual = 0;
-            player.loadVideoById(document.getElementById('yt').value);
-            dibujar();
-        }
-
-        function dibujar() {
-            const ctx = document.getElementById('canvas').getContext('2d');
-            ctx.clearRect(0, 0, 800, 400);
-            ctx.fillStyle = '#fff';
-            ctx.font = '24px monospace';
-            ctx.fillText(lineas[actual] || "", 50, 150);
-            ctx.fillText(lineas[actual+1] || "", 50, 200);
-            
-            ctx.fillStyle = '#FFD700';
-            ctx.beginPath();
-            ctx.arc(50 + posPelota, 140, 8, 0, Math.PI*2);
-            ctx.fill();
-        }
-
-        function iniciar() {
-            player.playVideo();
-            if(intervalo) clearInterval(intervalo);
-            intervalo = setInterval(() => {
-                // Si la línea dice [PAUSA], la pelotita se queda quieta
-                if (lineas[actual].toUpperCase().includes("[PAUSA]")) {
-                    dibujar();
-                    return;
-                }
-                posPelota += 5;
-                if(posPelota > 700) { posPelota = 0; actual++; }
-                dibujar();
-            }, 100);
-        }
-    </script>
-</body>
-</html>
+// Reemplazá la función buscarYCargar por esta versión que lee de un índice maestro
+async function buscarYCargar() {
+    const nombreBuscado = document.getElementById('nombreCancion').value.toLowerCase();
+    
+    // 1. CARGAR EL ÍNDICE MAESTRO (cambiá este link por el de tu archivo INDICE)
+    const resIndice = await fetch("TU_LINK_DEL_ARCHIVO_INDICE_EN_DRIVE/export?format=txt");
+    const textoIndice = await resIndice.text();
+    
+    // 2. BUSCAR EL LINK EN EL ÍNDICE
+    const lineasIndice = textoIndice.split('\n');
+    const lineaEncontrada = lineasIndice.find(l => l.startsWith(nombreBuscado + ":"));
+    
+    if(!lineaEncontrada) { alert("Canción no encontrada en el índice"); return; }
+    
+    const linkCancion = lineaEncontrada.split(": ")[1].trim();
+    
+    // 3. CARGAR LA CANCIÓN (el resto del código sigue igual)
+    const resCancion = await fetch(linkCancion);
+    const text = await resCancion.text();
+    // ... (lógica de filtrar y cargar video)
+}
