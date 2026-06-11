@@ -2,17 +2,18 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>App de Práctica Musical</title>
+    <title>App Karaoke Pro</title>
     <style>
         body { margin: 0; background: #000; color: #fff; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; }
-        .controls { padding: 20px; text-align: center; width: 100%; background: #111; }
-        button { font-size: 18px; padding: 12px 25px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; margin: 5px; }
-        canvas { background: #000; border: 1px solid #333; margin-top: 10px; }
+        .controls { padding: 15px; text-align: center; width: 100%; background: #111; }
+        input { padding: 10px; width: 350px; }
+        button { font-size: 16px; padding: 10px 20px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; }
+        canvas { background: #000; margin-top: 20px; border: 1px solid #222; }
     </style>
 </head>
 <body>
     <div class="controls">
-        <input type="text" id="url" placeholder="Link export?format=txt" style="width: 300px; padding: 10px;">
+        <input type="text" id="url" placeholder="Link export?format=txt">
         <button onclick="cargar()">CARGAR TEMA</button>
         <button onclick="iniciar()" style="background: #0f0;">PLAY SINCRONIZADO</button>
     </div>
@@ -27,14 +28,17 @@
             const url = document.getElementById('url').value;
             const res = await fetch(url);
             const text = await res.text();
-            // Filtro inteligente: ignora enlaces, corchetes y viñetas
-            lineas = text.split('\n').filter(l => 
-                l.trim() !== "" && 
-                !l.startsWith("http") && 
-                !l.startsWith("[") && 
-                !l.startsWith("•") && 
-                !l.startsWith("-")
-            );
+            // FILTRO DE LIMPIEZA TOTAL: Solo acepta líneas con contenido real
+            lineas = text.split('\n').filter(l => {
+                const t = l.trim();
+                return t !== "" && 
+                       !t.startsWith("http") && 
+                       !t.startsWith("[") && 
+                       !t.startsWith("*") && 
+                       !t.startsWith("•") && 
+                       !t.startsWith("-") &&
+                       !t.includes("BPM"); // Filtra específicamente la línea del BPM
+            });
             actual = 0;
             dibujar();
         }
@@ -42,21 +46,21 @@
         function dibujar() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#fff';
-            ctx.font = '16px monospace'; 
+            ctx.font = 'bold 30px monospace'; // Letra más grande y negrita
             
-            ctx.fillText(lineas[actual] || "", 50, 100);
-            ctx.fillText(lineas[actual+1] || "", 50, 150);
+            ctx.fillText(lineas[actual] || "", 50, 150);
+            ctx.fillText(lineas[actual+1] || "", 50, 220);
             
             ctx.fillStyle = '#FFD700';
             ctx.beginPath();
-            ctx.arc(50 + posPelota, 90, 8, 0, Math.PI*2);
+            ctx.arc(50 + posPelota, 140, 10, 0, Math.PI*2);
             ctx.fill();
         }
 
         function iniciar() {
             if(intervalo) clearInterval(intervalo);
             intervalo = setInterval(() => {
-                posPelota += 10; 
+                posPelota += 8; 
                 if(posPelota > 700) { 
                     posPelota = 0; 
                     actual = (actual + 1) % lineas.length; 
