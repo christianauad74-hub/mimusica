@@ -6,17 +6,20 @@
     <style>
         body { margin: 0; background: #000; color: #fff; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; }
         .controls { padding: 15px; text-align: center; width: 100%; background: #111; }
+        input { padding: 8px; width: 250px; }
+        button { font-size: 16px; padding: 10px 20px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; }
+        #player { display: none; }
         canvas { background: #000; margin-top: 20px; border: 1px solid #222; }
     </style>
 </head>
 <body>
     <div class="controls">
-        <input type="text" id="url" placeholder="Link export?format=txt" style="width:300px;">
-        <input type="text" id="yt" placeholder="ID del video (ej: ofkeHUV5NSo)" style="width:200px;">
+        <input type="text" id="url" placeholder="Link export?format=txt">
+        <input type="text" id="yt" placeholder="ID del video (ej: ofkeHUV5NSo)">
         <button onclick="cargar()">CARGAR</button>
         <button onclick="iniciar()" style="background: #0f0;">PLAY</button>
     </div>
-    <div id="player"></div> <!-- Aquí sonará el audio -->
+    <div id="player"></div>
     <canvas id="canvas" width="800" height="400"></canvas>
 
     <script src="https://www.youtube.com/iframe_api"></script>
@@ -30,29 +33,45 @@
         async function cargar() {
             const res = await fetch(document.getElementById('url').value);
             const text = await res.text();
-            lineas = text.split('\n').filter(l => l.trim() !== "");
+            
+            // Filtro estricto: quita datos técnicos, enlaces y líneas vacías
+            const prohibidas = ["http", "bpm", "tono", "afinación", "[datos", "[intro"];
+            lineas = text.split('\n').filter(l => {
+                const t = l.trim().toLowerCase();
+                return t !== "" && !prohibidas.some(p => t.includes(p));
+            });
             actual = 0;
-            // Cargar el video
             player.loadVideoById(document.getElementById('yt').value);
-        }
-
-        function iniciar() {
-            player.playVideo();
-            intervalo = setInterval(() => {
-                posPelota += 10;
-                if(posPelota > 700) { posPelota = 0; actual++; }
-                dibujar();
-            }, 800); // Ajusta este número: más bajo = más rápido
+            dibujar();
         }
 
         function dibujar() {
             const ctx = document.getElementById('canvas').getContext('2d');
-            ctx.clearRect(0,0,800,400);
+            ctx.clearRect(0, 0, 800, 400);
             ctx.fillStyle = '#fff';
             ctx.font = '24px monospace';
             ctx.fillText(lineas[actual] || "", 50, 150);
+            ctx.fillText(lineas[actual+1] || "", 50, 200);
+            
             ctx.fillStyle = '#FFD700';
-            ctx.beginPath(); ctx.arc(50 + posPelota, 140, 8, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath();
+            ctx.arc(50 + posPelota, 140, 8, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function iniciar() {
+            player.playVideo();
+            if(intervalo) clearInterval(intervalo);
+            intervalo = setInterval(() => {
+                // Si la línea dice [PAUSA], la pelotita se queda quieta
+                if (lineas[actual].toUpperCase().includes("[PAUSA]")) {
+                    dibujar();
+                    return;
+                }
+                posPelota += 5;
+                if(posPelota > 700) { posPelota = 0; actual++; }
+                dibujar();
+            }, 100);
         }
     </script>
 </body>
