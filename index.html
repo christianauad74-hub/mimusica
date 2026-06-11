@@ -32,7 +32,7 @@
         async function buscarYCargar() {
             const nombreBuscado = document.getElementById('nombreCancion').value.toLowerCase().trim();
             // REEMPLAZÁ ESTE LINK POR EL DE TU ARCHIVO ÍNDICE EN DRIVE
-            const linkIndice = "TU_LINK_DEL_ARCHIVO_INDICE_AQUÍ/export?format=txt";
+            const linkIndice = "https://docs.google.com/document/d/1TizK6pqPW13vk2D2N_LC5_pEom1eagAtCH3pMwr7gaU/export?format=txt";
             
             const resIndice = await fetch(linkIndice);
             const textoIndice = await resIndice.text();
