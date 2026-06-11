@@ -7,12 +7,12 @@
         body { margin: 0; background: #000; color: #fff; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; }
         .controls { padding: 20px; text-align: center; width: 100%; background: #111; }
         button { font-size: 18px; padding: 12px 25px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; margin: 5px; }
-        canvas { background: #000; border: 1px solid #333; margin-top: 10px; cursor: crosshair; }
+        canvas { background: #000; border: 1px solid #333; margin-top: 10px; }
     </style>
 </head>
 <body>
     <div class="controls">
-        <input type="text" id="url" placeholder="Link de Google Doc" style="width: 300px; padding: 10px;">
+        <input type="text" id="url" placeholder="Link export?format=txt" style="width: 300px; padding: 10px;">
         <button onclick="cargar()">CARGAR TEMA</button>
         <button onclick="iniciar()" style="background: #0f0;">PLAY SINCRONIZADO</button>
     </div>
@@ -21,13 +21,20 @@
     <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
-        let lineas = [], actual = 0, posPelota = 0;
+        let lineas = [], actual = 0, posPelota = 0, intervalo = null;
 
         async function cargar() {
             const url = document.getElementById('url').value;
             const res = await fetch(url);
             const text = await res.text();
-            lineas = text.split('\n').filter(l => l.trim() !== "");
+            // Filtro inteligente: ignora enlaces, corchetes y viñetas
+            lineas = text.split('\n').filter(l => 
+                l.trim() !== "" && 
+                !l.startsWith("http") && 
+                !l.startsWith("[") && 
+                !l.startsWith("•") && 
+                !l.startsWith("-")
+            );
             actual = 0;
             dibujar();
         }
@@ -35,14 +42,11 @@
         function dibujar() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#fff';
-            // Fuente monoespaciada para que las tablaturas no se desalineen
             ctx.font = '16px monospace'; 
             
-            // Dibujar las dos líneas principales
             ctx.fillText(lineas[actual] || "", 50, 100);
             ctx.fillText(lineas[actual+1] || "", 50, 150);
             
-            // Pelotita de ritmo
             ctx.fillStyle = '#FFD700';
             ctx.beginPath();
             ctx.arc(50 + posPelota, 90, 8, 0, Math.PI*2);
@@ -50,8 +54,8 @@
         }
 
         function iniciar() {
-            // Ajustá el '50' para cambiar la velocidad de la pelotita (menor número = más lento)
-            setInterval(() => {
+            if(intervalo) clearInterval(intervalo);
+            intervalo = setInterval(() => {
                 posPelota += 10; 
                 if(posPelota > 700) { 
                     posPelota = 0; 
