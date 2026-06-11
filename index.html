@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+        #canvas { width: 90vw; height: 300px; border-bottom: 2px solid #FFD700; }
+        .controls { padding: 20px; }
+        button { font-size: 20px; padding: 15px 30px; background: #FFD700; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <input type="text" id="url" placeholder="Link de Google Doc" style="width: 250px; padding: 10px;">
+        <button onclick="cargar()">CARGAR</button>
+        <button onclick="iniciar()" style="background: #0f0;">PLAY SINCRONIZADO</button>
+    </div>
+    <div id="videoContainer" style="display:none;"></div>
+    <canvas id="canvas" width="800" height="300"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let lineas = [], actual = 0, posPelota = 0;
+
+        async function cargar() {
+            const url = document.getElementById('url').value;
+            const res = await fetch(url);
+            const text = await res.text();
+            lineas = text.split('\n').filter(l => l.trim() !== "");
+            dibujar();
+        }
+
+        function dibujar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 40px monospace';
+            ctx.fillText(lineas[actual] || "", 50, 100);
+            ctx.font = '30px monospace';
+            ctx.fillText(lineas[actual+1] || "", 50, 200);
+            
+            // Pelotita de ritmo
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(50 + posPelota, 120, 10, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function iniciar() {
+            // Lógica de sincronización: aquí se dispararían los iframes
+            setInterval(() => {
+                posPelota += 5; 
+                if(posPelota > 700) { posPelota = 0; actual++; }
+                dibujar();
+            }, 100);
+        }
+    </script>
+</body>
+</html>
